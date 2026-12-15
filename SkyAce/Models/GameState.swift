@@ -129,18 +129,11 @@ final class GameState {
         }
     }
 
-    /// Time still on the clock relative to the level's expected duration.
-    /// Drives the 3★ "time remaining" bonus for every mission type.
-    var levelTimeRemaining: TimeInterval {
-        return max(0, challenge.levelDuration - elapsedTime)
-    }
-
     var starsEarned: Int {
         return StarRating.stars(
             completed: didWin,
             coinsCollected: coinsCollected,
-            totalCoins: totalCoinsSpawned,
-            timeRemaining: levelTimeRemaining
+            totalCoins: totalCoinsSpawned
         )
     }
 }

@@ -156,13 +156,12 @@ final class SkyNavigator {
         present(Level10CelebrationScene(size: sceneSize(), onDismiss: continuation), music: SkyMusic.menu)
     }
 
-    func showResults(challenge: Challenge, coinsCollected: Int, coinsAvailable: Int, timeRemaining: TimeInterval, didWin: Bool) {
+    func showResults(challenge: Challenge, coinsCollected: Int, coinsAvailable: Int, didWin: Bool) {
         let scene = ResultsScene(
             size: sceneSize(),
             challenge: challenge,
             coinsCollected: coinsCollected,
             coinsAvailable: coinsAvailable,
-            timeRemaining: timeRemaining,
             didWin: didWin
         )
         present(scene, music: didWin ? SkyMusic.menu : SkyMusic.menu)

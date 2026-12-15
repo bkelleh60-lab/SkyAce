@@ -1353,7 +1353,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
                 challenge: challenge,
                 coinsCollected: state.coinsCollected,
                 coinsAvailable: state.totalCoinsSpawned,
-                timeRemaining: state.levelTimeRemaining,
                 didWin: state.didWin
             )
         }

@@ -7,22 +7,19 @@ final class ResultsScene: SKScene {
     private let challenge: Challenge
     private let coinsCollected: Int
     private let coinsAvailable: Int
-    private let timeRemaining: TimeInterval
     private let didWin: Bool
     private let starsEarned: Int
 
     // MARK: - Init
-    init(size: CGSize, challenge: Challenge, coinsCollected: Int, coinsAvailable: Int, timeRemaining: TimeInterval, didWin: Bool) {
+    init(size: CGSize, challenge: Challenge, coinsCollected: Int, coinsAvailable: Int, didWin: Bool) {
         self.challenge = challenge
         self.coinsCollected = coinsCollected
         self.coinsAvailable = coinsAvailable
-        self.timeRemaining = timeRemaining
         self.didWin = didWin
         self.starsEarned = StarRating.stars(
             completed: didWin,
             coinsCollected: coinsCollected,
-            totalCoins: coinsAvailable,
-            timeRemaining: timeRemaining
+            totalCoins: coinsAvailable
         )
         super.init(size: size)
 

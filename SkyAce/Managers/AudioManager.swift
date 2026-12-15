@@ -27,6 +27,13 @@ final class AudioManager {
     private var loopingSfxPlayer: AVAudioPlayer?
     private var currentLoopingSfx: String?
 
+    /// Pending "stop once the fade-out has finished" work for the music and
+    /// engine slots (SKY-87). Held so a new track, a new fade, or a stop can
+    /// cancel it — a finished fade must never stop or quiet a player that was
+    /// started after the fade began.
+    private var musicFadeStop: DispatchWorkItem?
+    private var engineFadeStop: DispatchWorkItem?
+
     private init() {
         configureSession()
     }
@@ -71,7 +78,15 @@ final class AudioManager {
     func playMusic(_ fileName: String, fileExtension: String = "wav", volume: Float = 0.6) {
         guard musicEnabled else { return }
         let trackKey = "\(fileName).\(fileExtension)"
-        if currentTrack == trackKey, musicPlayer?.isPlaying == true { return }
+        if currentTrack == trackKey, let player = musicPlayer, player.isPlaying {
+            // Same track asked for again while it is fading out: keep it and
+            // bring it back up instead of letting the fade stop it (SKY-87).
+            if musicFadeStop != nil {
+                cancelMusicFade()
+                player.setVolume(volume, fadeDuration: 0)
+            }
+            return
+        }
 
         guard let url = Bundle.main.url(forResource: fileName, withExtension: fileExtension) else {
             return
@@ -82,6 +97,8 @@ final class AudioManager {
             player.volume = volume
             player.prepareToPlay()
             player.play()
+            // A fade still in flight belongs to the outgoing track.
+            cancelMusicFade()
             musicPlayer = player
             currentTrack = trackKey
         } catch {
@@ -90,23 +107,32 @@ final class AudioManager {
     }
 
     func stopMusic() {
+        cancelMusicFade()
         musicPlayer?.stop()
         musicPlayer = nil
         currentTrack = nil
     }
 
+    /// Fades the music slot to silence over `duration`, then stops it. One
+    /// volume ramp on the player plus one cancellable stop (SKY-87) — the stop
+    /// is dropped if a new track, another fade, or a stop happens first.
     func fadeOutMusic(duration: TimeInterval = 0.4) {
         guard let player = musicPlayer else { return }
-        let start = player.volume
-        let steps = 20
-        let interval = duration / Double(steps)
-        for i in 1...steps {
-            DispatchQueue.main.asyncAfter(deadline: .now() + interval * Double(i)) { [weak self] in
-                guard let self = self, let player = self.musicPlayer else { return }
-                player.volume = start * Float(1 - Double(i) / Double(steps))
-                if i == steps { self.stopMusic() }
-            }
+        cancelMusicFade()
+        player.setVolume(0, fadeDuration: duration)
+
+        let stop = DispatchWorkItem { [weak self, weak player] in
+            // Only stop the player this fade was started on.
+            guard let self = self, let player = player, self.musicPlayer === player else { return }
+            self.stopMusic()
         }
+        musicFadeStop = stop
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: stop)
+    }
+
+    private func cancelMusicFade() {
+        musicFadeStop?.cancel()
+        musicFadeStop = nil
     }
 
     // MARK: - Engine loop (SKY-75)
@@ -125,7 +151,15 @@ final class AudioManager {
         // expect the plane to fall silent too.
         guard musicEnabled else { return }
         let key = "\(fileName).\(fileExtension)"
-        if currentEngineLoop == key, enginePlayer?.isPlaying == true { return }
+        if currentEngineLoop == key, let player = enginePlayer, player.isPlaying {
+            // Same loop asked for again while it is fading out: keep it and
+            // bring it back up instead of letting the fade stop it (SKY-87).
+            if engineFadeStop != nil {
+                cancelEngineFade()
+                player.setVolume(volume, fadeDuration: 0)
+            }
+            return
+        }
 
         guard let url = Bundle.main.url(forResource: fileName, withExtension: fileExtension) else {
             return
@@ -136,6 +170,8 @@ final class AudioManager {
             player.volume = volume
             player.prepareToPlay()
             player.play()
+            // A fade still in flight belongs to the outgoing loop.
+            cancelEngineFade()
             enginePlayer = player
             currentEngineLoop = key
         } catch {
@@ -146,26 +182,33 @@ final class AudioManager {
     /// Halts and releases the engine slot immediately. Safe to call when no
     /// engine loop is playing.
     func stopEngineLoop() {
+        cancelEngineFade()
         enginePlayer?.stop()
         enginePlayer = nil
         currentEngineLoop = nil
     }
 
-    /// Linearly tapers the engine slot's volume to zero over `duration`, then
-    /// stops the player. Used by GameScene's win/fail sequences so the engine
-    /// ambience doesn't clip out abruptly under the result SFX.
+    /// Fades the engine slot's volume to zero over `duration`, then stops the
+    /// player. Used by GameScene's win/fail sequences so the engine ambience
+    /// doesn't clip out abruptly under the result SFX. Same single-ramp,
+    /// cancellable-stop shape as `fadeOutMusic` (SKY-87).
     func fadeOutEngineLoop(duration: TimeInterval = 0.4) {
         guard let player = enginePlayer else { return }
-        let start = player.volume
-        let steps = 20
-        let interval = duration / Double(steps)
-        for i in 1...steps {
-            DispatchQueue.main.asyncAfter(deadline: .now() + interval * Double(i)) { [weak self] in
-                guard let self = self, let player = self.enginePlayer else { return }
-                player.volume = start * Float(1 - Double(i) / Double(steps))
-                if i == steps { self.stopEngineLoop() }
-            }
+        cancelEngineFade()
+        player.setVolume(0, fadeDuration: duration)
+
+        let stop = DispatchWorkItem { [weak self, weak player] in
+            // Only stop the player this fade was started on.
+            guard let self = self, let player = player, self.enginePlayer === player else { return }
+            self.stopEngineLoop()
         }
+        engineFadeStop = stop
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: stop)
+    }
+
+    private func cancelEngineFade() {
+        engineFadeStop?.cancel()
+        engineFadeStop = nil
     }
 
     // MARK: - Looping SFX (SKY-75)

@@ -90,9 +90,13 @@ final class PlaneNode: SKNode {
     /// consume the ability on pass-through. Boundary crashes ignore it.
     private(set) var isGhosting = false
 
-    /// Wall-clock time until which the raised burst velocity ceiling
-    /// (`maxBurstClimbVelocity`) applies after a Quick Climb. 0 ⇒ normal clamp.
-    private var quickClimbBurstUntil: TimeInterval = 0
+    /// True while the raised burst velocity ceiling (`maxBurstClimbVelocity`)
+    /// applies after a Quick Climb. The window is timed by a keyed SKAction on
+    /// this node rather than the wall clock, so it freezes with the plane when
+    /// the scene pauses gameplay instead of expiring behind the pause overlay
+    /// (SKY-132).
+    private var isQuickClimbBurstActive = false
+    private static let quickClimbBurstActionKey = "quickClimbBurstWindow"
 
     private let body: SKNode
 
@@ -298,7 +302,13 @@ final class PlaneNode: SKNode {
         guard let pb = physicsBody else { return }
         let boosted = min(climbImpulse * multiplier, PlaneNode.maxBurstClimbVelocity)
         pb.velocity.dy = max(pb.velocity.dy, boosted)
-        quickClimbBurstUntil = CACurrentMediaTime() + PlaneNode.quickClimbBurstDuration
+        // (Re)open the burst window. Re-running under the same key replaces a
+        // window still open from a previous Quick Climb.
+        isQuickClimbBurstActive = true
+        run(SKAction.sequence([
+            SKAction.wait(forDuration: PlaneNode.quickClimbBurstDuration),
+            SKAction.run { [weak self] in self?.isQuickClimbBurstActive = false }
+        ]), withKey: PlaneNode.quickClimbBurstActionKey)
 
         // Snap the nose up to sell the burst; update() eases it back.
         body.zRotation = 0.35
@@ -360,7 +370,7 @@ final class PlaneNode: SKNode {
         // Quick Climb (Blue Sky Chaser): allow a raised velocity ceiling for a
         // brief window after a burst so the jump isn't immediately clamped back
         // to the normal cap. Reverts to `maxClimbVelocity` once the window ends.
-        let climbCeiling = CACurrentMediaTime() < quickClimbBurstUntil
+        let climbCeiling = isQuickClimbBurstActive
             ? PlaneNode.maxBurstClimbVelocity
             : PlaneNode.maxClimbVelocity
         if v.dy > climbCeiling { v.dy = climbCeiling }

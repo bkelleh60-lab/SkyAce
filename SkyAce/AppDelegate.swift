@@ -13,6 +13,9 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // Window + root view controller setup moved to `SceneDelegate` under
         // the UIScene lifecycle (SKY-98). The scene configuration is declared
         // in Info.plist's UIApplicationSceneManifest.
+
+        // SKY-127: one launch counts as one session for the review-prompt gate.
+        ReviewPromptManager.shared.recordSession()
         return true
     }
 

@@ -855,7 +855,12 @@ final class FreeFlightMountainScene: SKScene, SKPhysicsContactDelegate {
     // MARK: - Update
 
     override func update(_ currentTime: TimeInterval) {
-        let delta: TimeInterval = lastUpdateTime == 0 ? 0 : currentTime - lastUpdateTime
+        // Clamp dt so time spent away from the app (or a frame hitch) can't
+        // be applied to the world in one jump (SKY-129). Matches the clamp in
+        // LandingPracticeScene.
+        let delta: TimeInterval = lastUpdateTime == 0
+            ? 0
+            : min(currentTime - lastUpdateTime, 1.0 / 30.0)
         lastUpdateTime = currentTime
 
         if isTouching { plane.climb() }

@@ -83,8 +83,10 @@ final class StarRatingTests: XCTestCase {
 
     /// Runs a `GameState` for `challenge` the way `GameScene` does: registers
     /// `spawned` coins, collects `collected` of them, then ticks 60 fps frames
-    /// until the run ends (time trials end themselves when the clock runs out;
-    /// finish-line levels are finished by hand at `levelDuration`).
+    /// until the run ends. A time trial is never finished by hand: it has to
+    /// end itself by running its clock down to zero, so a broken countdown
+    /// fails the tests. Finish-line levels are finished by hand at
+    /// `levelDuration`, standing in for the finish-line contact.
     private func playedState(for challenge: Challenge, spawned: Int, collected: Int) -> GameState {
         let state = GameState(challenge: challenge)
         state.registerCoinSpawned(count: spawned)
@@ -92,11 +94,18 @@ final class StarRatingTests: XCTestCase {
 
         let frame: TimeInterval = 1.0 / 60.0
         var frames = 0
-        while !state.isGameOver && state.elapsedTime < challenge.levelDuration && frames < 100_000 {
+        let isTimeTrial = challenge.type == .timeTrial
+        // Generous cap so a time trial has room to run its whole clock down.
+        let maxFrames = Int((max(challenge.levelDuration, challenge.timeTrialDuration) + 5) * 60)
+        while !state.isGameOver
+                && (isTimeTrial || state.elapsedTime < challenge.levelDuration)
+                && frames < maxFrames {
             state.advanceTime(frame)
             frames += 1
         }
-        state.finish(won: true)   // no-op if the time trial already ended the run
+        if !isTimeTrial {
+            state.finish(won: true)
+        }
         return state
     }
 
@@ -109,7 +118,8 @@ final class StarRatingTests: XCTestCase {
 
         for challenge in timeTrials {
             let state = playedState(for: challenge, spawned: 100, collected: 80)
-            XCTAssertTrue(state.isGameOver)
+            XCTAssertEqual(state.timeRemaining, 0, "Level \(challenge.id): the clock should run out.")
+            XCTAssertTrue(state.isGameOver, "Level \(challenge.id): the run should end itself at zero.")
             XCTAssertTrue(state.didWin, "Level \(challenge.id): running out the clock is a win.")
             XCTAssertEqual(state.starsEarned, 3, "Level \(challenge.id) should award 3★ at 80% coins.")
         }

@@ -1465,7 +1465,10 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
         abilityButton?.setUseCount(abilityChargesRemaining)
         setAbilityState(.active)
-        run(SKAction.sequence([
+        // Timed on `worldNode` (not the scene) so the pull window freezes with
+        // gameplay while paused instead of running out behind the overlay —
+        // same ownership as the Ghost Mode timer.
+        worldNode.run(SKAction.sequence([
             SKAction.wait(forDuration: plane.ability.duration),
             SKAction.run { [weak self] in
                 guard let self = self else { return }
@@ -1490,7 +1493,10 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         // Track via the scene-owned state so a HUD rebuild during the burst
         // restores `.active` rather than the zero-charge `.spent` fallback.
         setAbilityState(.active)
-        run(SKAction.sequence([
+        // On `worldNode` so the button's countdown pauses with the plane's own
+        // shield timer (the plane is a child of `worldNode`) and the two stay
+        // in step across a pause.
+        worldNode.run(SKAction.sequence([
             SKAction.wait(forDuration: duration),
             SKAction.run { [weak self] in self?.setAbilityState(.spent) }
         ]), withKey: "abilityInvincibility")

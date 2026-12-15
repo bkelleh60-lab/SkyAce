@@ -31,10 +31,14 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     // Gameplay
     private var plane: PlaneNode!
 
-    // Spawn control
-    private var lastObstacleSpawn: TimeInterval = 0
-    private var lastCoinSpawn: TimeInterval = 0
-    private var lastPatternSpawn: TimeInterval = 0
+    // Spawn control. These hold `state.elapsedTime` (run time, which stops
+    // while paused) at the last spawn of each kind — not the wall clock. On
+    // the wall clock a pause used up the whole interval, so resuming spawned
+    // an obstacle right behind the frozen one already on screen (SKY-130).
+    // They start at -infinity so the first tick of a run spawns immediately.
+    private var lastObstacleSpawn: TimeInterval = -.infinity
+    private var lastCoinSpawn: TimeInterval = -.infinity
+    private var lastPatternSpawn: TimeInterval = -.infinity
     private var lastUpdateTime: TimeInterval = 0
     private var obstaclePatternIndex = 0
     /// The gap center Y of the most recently spawned obstacle pair. Coin
@@ -111,6 +115,14 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     /// it isn't restarted every frame.
     private var timerWarningActive = false
 
+    /// Longest single frame `update()` will credit to the run (SKY-129).
+    /// `currentTime` keeps advancing while SpriteKit isn't calling `update()`
+    /// (app inactive, a long hitch), so an unclamped delta would add all of
+    /// that time to the run in one frame — ending a time trial as an instant
+    /// win or jumping straight to the finish line. Loose enough that a real
+    /// slow frame still counts in full.
+    private static let maxFrameDelta: TimeInterval = 0.1
+
     // MARK: - Init
 
     init(size: CGSize, challenge: Challenge) {
@@ -155,6 +167,17 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         AudioManager.shared.playEngineLoop(
             SkyEngineLoop.filename(forPlaneID: ProgressManager.shared.selectedPlaneID)
         )
+
+        // SKY-129: pause the run whenever the app stops being active (home
+        // gesture, incoming call, Control Center, notification shade) so the
+        // player comes back to the pause overlay instead of live flight.
+        // Registered here and removed in `willMove(from:)`.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(pauseForAppInactive),
+            name: UIApplication.willResignActiveNotification,
+            object: nil
+        )
     }
 
     // Stop the engine loop on any scene exit (results, map, restart). The
@@ -164,6 +187,11 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         super.willMove(from: view)
         AudioManager.shared.stopEngineLoop()
         AudioManager.shared.stopLoopingSFX()
+        NotificationCenter.default.removeObserver(
+            self,
+            name: UIApplication.willResignActiveNotification,
+            object: nil
+        )
     }
 
     // SKY-55: iPad rotation. Unlike menu scenes we can't rebuild from scratch
@@ -584,8 +612,19 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
     override func update(_ currentTime: TimeInterval) {
         let delta: TimeInterval
-        if lastUpdateTime == 0 { delta = 0 } else { delta = currentTime - lastUpdateTime }
+        if lastUpdateTime == 0 {
+            delta = 0
+        } else {
+            delta = min(currentTime - lastUpdateTime, GameScene.maxFrameDelta)
+        }
         lastUpdateTime = currentTime
+
+        // SpriteKit un-pauses the scene's node tree when the app becomes active
+        // again. If the run is paused (the player paused, or SKY-129 auto-paused
+        // on the way out), keep the gameplay layer frozen behind the overlay.
+        if state.isPaused && !worldNode.isPaused {
+            worldNode.isPaused = true
+        }
 
         guard !runHasFinished, !state.isPaused else { return }
 
@@ -616,8 +655,8 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             if cloud.position.x < -80 { cloud.position.x = size.width + 40 }
         }
 
-        // Spawn logic per challenge type.
-        spawnTick(currentTime: currentTime)
+        // Spawn logic per challenge type, paced on run time (SKY-130).
+        spawnTick(runTime: state.elapsedTime)
 
         // Finish-line scheduler. Fires once per run, when the precomputed
         // approach moment arrives.
@@ -687,43 +726,46 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     /// (Ring 1 = +5, Ring 2 = +10, Ring 3 = +15, …). Tunable.
     static let bigRingBaseBonus = 5
 
-    private func spawnTick(currentTime: TimeInterval) {
+    /// Spawns obstacles and coins on each mode's cadence. `runTime` is
+    /// `state.elapsedTime`, so the cadence freezes with the world while paused
+    /// instead of running on behind the pause overlay (SKY-130).
+    private func spawnTick(runTime: TimeInterval) {
         // Stop populating the run once the finish gate is on its way — gives
         // the player a clean approach without a hazard right at the line.
         guard finishLineNode == nil else { return }
 
         switch challenge.type {
         case .obstacleCourse:
-            if currentTime - lastObstacleSpawn >= challenge.spawnInterval {
+            if runTime - lastObstacleSpawn >= challenge.spawnInterval {
                 spawnObstaclePair()
-                lastObstacleSpawn = currentTime
+                lastObstacleSpawn = runTime
             }
             // Coin clusters in the gap, paced to the obstacle cadence.
-            if currentTime - lastCoinSpawn >= challenge.spawnInterval * GameScene.obstacleCourseCoinIntervalMultiplier {
+            if runTime - lastCoinSpawn >= challenge.spawnInterval * GameScene.obstacleCourseCoinIntervalMultiplier {
                 spawnCoinLine()
-                lastCoinSpawn = currentTime
+                lastCoinSpawn = runTime
             }
 
         case .timeTrial:
             // Dense coin spawns, no pillars.
-            if currentTime - lastCoinSpawn >= GameScene.timeTrialCoinInterval {
+            if runTime - lastCoinSpawn >= GameScene.timeTrialCoinInterval {
                 let pattern = nextCoinPattern()
                 spawnCoinPattern(pattern)
-                lastCoinSpawn = currentTime
+                lastCoinSpawn = runTime
             }
 
         case .coinChain:
             // Coin patterns frequent, obstacles occasional. Obstacle spawns
             // first so the just-placed pillars are visible to the coin
             // pattern's clearance check (SKY-60).
-            if currentTime - lastObstacleSpawn >= challenge.spawnInterval * 1.8 {
+            if runTime - lastObstacleSpawn >= challenge.spawnInterval * 1.8 {
                 spawnObstaclePair()
-                lastObstacleSpawn = currentTime
+                lastObstacleSpawn = runTime
             }
-            if currentTime - lastPatternSpawn >= GameScene.coinChainPatternInterval {
+            if runTime - lastPatternSpawn >= GameScene.coinChainPatternInterval {
                 let pattern = nextCoinPattern()
                 spawnCoinPattern(pattern)
-                lastPatternSpawn = currentTime
+                lastPatternSpawn = runTime
             }
         }
 
@@ -1353,7 +1395,6 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
                 challenge: challenge,
                 coinsCollected: state.coinsCollected,
                 coinsAvailable: state.totalCoinsSpawned,
-                timeRemaining: state.levelTimeRemaining,
                 didWin: state.didWin
             )
         }
@@ -1424,7 +1465,10 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
 
         abilityButton?.setUseCount(abilityChargesRemaining)
         setAbilityState(.active)
-        run(SKAction.sequence([
+        // Timed on `worldNode` (not the scene) so the pull window freezes with
+        // gameplay while paused instead of running out behind the overlay —
+        // same ownership as the Ghost Mode timer.
+        worldNode.run(SKAction.sequence([
             SKAction.wait(forDuration: plane.ability.duration),
             SKAction.run { [weak self] in
                 guard let self = self else { return }
@@ -1449,7 +1493,10 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         // Track via the scene-owned state so a HUD rebuild during the burst
         // restores `.active` rather than the zero-charge `.spent` fallback.
         setAbilityState(.active)
-        run(SKAction.sequence([
+        // On `worldNode` so the button's countdown pauses with the plane's own
+        // shield timer (the plane is a child of `worldNode`) and the two stay
+        // in step across a pause.
+        worldNode.run(SKAction.sequence([
             SKAction.wait(forDuration: duration),
             SKAction.run { [weak self] in self?.setAbilityState(.spent) }
         ]), withKey: "abilityInvincibility")
@@ -1605,6 +1652,15 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         physicsWorld.speed = 0
         worldNode.isPaused = true
         showPauseOverlay()
+    }
+
+    /// Auto-pause for the app leaving the foreground (SKY-129). Same as the
+    /// player tapping pause, minus the tap sound; a no-op if the run is already
+    /// paused or over.
+    @objc private func pauseForAppInactive() {
+        guard !runHasFinished, !state.isPaused else { return }
+        isTouchingScreen = false
+        pauseGame()
     }
 
     private func resumeGame() {

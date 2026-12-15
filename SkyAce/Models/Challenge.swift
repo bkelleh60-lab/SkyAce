@@ -126,7 +126,11 @@ enum ChallengeCatalog {
 /// Star rating thresholds:
 ///   1★ — finished the level (time expired or finish line reached)
 ///   2★ — finished AND collected ≥50% of coins that appeared
-///   3★ — finished AND collected ≥80% of coins AND time still on the clock
+///   3★ — finished AND collected ≥80% of coins that appeared
+///
+/// Stars grade coin collection only (SKY-128). An earlier rule also required
+/// time left on the clock for 3★, which a time trial can never have: it only
+/// ends when its clock reaches zero.
 ///
 /// Thresholds are tunable here.
 enum StarRating {
@@ -136,12 +140,11 @@ enum StarRating {
     static func stars(
         completed: Bool,
         coinsCollected: Int,
-        totalCoins: Int,
-        timeRemaining: TimeInterval
+        totalCoins: Int
     ) -> Int {
         guard completed else { return 0 }
         let pct = totalCoins > 0 ? Double(coinsCollected) / Double(totalCoins) : 0
-        if pct >= threeStarCoinThreshold && timeRemaining > 0 { return 3 }
+        if pct >= threeStarCoinThreshold { return 3 }
         if pct >= twoStarCoinThreshold { return 2 }
         return 1
     }

@@ -210,7 +210,7 @@ final class ResultsScene: SKScene {
 
     private func buildConfetti() {
         let emitter = SKEmitterNode()
-        emitter.particleTexture = SKTexture(image: confettiImage())
+        emitter.particleTexture = SkyTextureCache.particleDot(size: CGSize(width: 10, height: 10))
         emitter.particleBirthRate = 40
         emitter.numParticlesToEmit = 0
         emitter.particleLifetime = 3.0
@@ -233,15 +233,6 @@ final class ResultsScene: SKScene {
         emitter.position = CGPoint(x: size.width / 2, y: size.height + 20)
         emitter.zPosition = 90
         addChild(emitter)
-    }
-
-    private func confettiImage() -> UIImage {
-        let size = CGSize(width: 10, height: 10)
-        let renderer = UIGraphicsImageRenderer(size: size)
-        return renderer.image { ctx in
-            ctx.cgContext.setFillColor(UIColor.white.cgColor)
-            ctx.cgContext.fillEllipse(in: CGRect(origin: .zero, size: size))
-        }
     }
 
     // MARK: - Fail UI

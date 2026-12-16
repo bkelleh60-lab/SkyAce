@@ -641,7 +641,7 @@ final class FreeFlightMountainScene: SKScene, SKPhysicsContactDelegate {
 
     private func buildSnow() {
         let snow = SKEmitterNode()
-        snow.particleTexture = SKTexture(image: snowflakeImage())
+        snow.particleTexture = SkyTextureCache.particleDot(size: CGSize(width: 8, height: 8))
         snow.particleBirthRate = 5
         snow.particleLifetime = 10
         snow.particleSpeed = 30
@@ -656,15 +656,6 @@ final class FreeFlightMountainScene: SKScene, SKPhysicsContactDelegate {
         snow.position = CGPoint(x: size.width / 2, y: size.height + 20)
         snow.zPosition = -5
         worldNode.addChild(snow)
-    }
-
-    private func snowflakeImage() -> UIImage {
-        let size = CGSize(width: 8, height: 8)
-        let renderer = UIGraphicsImageRenderer(size: size)
-        return renderer.image { ctx in
-            ctx.cgContext.setFillColor(UIColor.white.cgColor)
-            ctx.cgContext.fillEllipse(in: CGRect(origin: .zero, size: size))
-        }
     }
 
     private func buildPlane() {

@@ -515,7 +515,16 @@ final class SKGradientBackgroundNode: SKNode {
         addChild(sprite)
     }
 
+    /// SKY-86: cached by size and colors, so re-presenting a scene or rotating
+    /// back to a size already seen does no rendering.
     static func gradientTexture(size: CGSize, top: SKColor, bottom: SKColor) -> SKTexture {
+        let key = "linear|\(SkyTextureCache.colorKey(top))|\(SkyTextureCache.colorKey(bottom))"
+        return SkyTextureCache.background(key: key, size: size) {
+            renderGradientTexture(size: size, top: top, bottom: bottom)
+        }
+    }
+
+    private static func renderGradientTexture(size: CGSize, top: SKColor, bottom: SKColor) -> SKTexture {
         let renderer = UIGraphicsImageRenderer(size: size)
         let image = renderer.image { ctx in
             let cg = ctx.cgContext

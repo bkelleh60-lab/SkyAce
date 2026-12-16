@@ -64,6 +64,7 @@
 		B10001000000000000000509 /* FreeFlightMountainScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10001000000000000000509 /* FreeFlightMountainScene.swift */; };
 		B1000100000000000000050A /* LandingPracticeScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000100000000000000050A /* LandingPracticeScene.swift */; };
 		B10001000000000000000701 /* SkyUIEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10001000000000000000701 /* SkyUIEffects.swift */; };
+		B10001000000000000000799 /* SkyTextureCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10001000000000000000799 /* SkyTextureCache.swift */; };
 		B10001000000000000000702 /* SkyChunkyButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10001000000000000000702 /* SkyChunkyButton.swift */; };
 		B10001000000000000000703 /* SkyTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10001000000000000000703 /* SkyTabBar.swift */; };
 		B10001000000000000000704 /* CurrencyHUD.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10001000000000000000704 /* CurrencyHUD.swift */; };
@@ -82,6 +83,7 @@
 		B10001000000000000010007 /* PlaneAbilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10001000000000000010007 /* PlaneAbilityTests.swift */; };
 		B10001000000000000010008 /* BigRingStreakTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10001000000000000010008 /* BigRingStreakTests.swift */; };
 		B10001000000000000010009 /* ReviewPromptManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10001000000000000010009 /* ReviewPromptManagerTests.swift */; };
+		B1000100000000000001000A /* SkyTextureCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000100000000000001000A /* SkyTextureCacheTests.swift */; };
 		B10001000000000000010001 /* CurrencyManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10001000000000000010001 /* CurrencyManagerTests.swift */; };
 		B10001000000000000010002 /* StarRatingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10001000000000000010002 /* StarRatingTests.swift */; };
 		B10001000000000000010005 /* FreeFlightCoinAccumulatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10001000000000000010005 /* FreeFlightCoinAccumulatorTests.swift */; };
@@ -162,6 +164,7 @@
 		F10001000000000000000509 /* FreeFlightMountainScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreeFlightMountainScene.swift; sourceTree = "<group>"; };
 		F1000100000000000000050A /* LandingPracticeScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LandingPracticeScene.swift; sourceTree = "<group>"; };
 		F10001000000000000000701 /* SkyUIEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyUIEffects.swift; sourceTree = "<group>"; };
+		F10001000000000000000799 /* SkyTextureCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyTextureCache.swift; sourceTree = "<group>"; };
 		F10001000000000000000702 /* SkyChunkyButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyChunkyButton.swift; sourceTree = "<group>"; };
 		F10001000000000000000703 /* SkyTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyTabBar.swift; sourceTree = "<group>"; };
 		F10001000000000000000704 /* CurrencyHUD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyHUD.swift; sourceTree = "<group>"; };
@@ -180,6 +183,7 @@
 		F10001000000000000010007 /* PlaneAbilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaneAbilityTests.swift; sourceTree = "<group>"; };
 		F10001000000000000010008 /* BigRingStreakTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BigRingStreakTests.swift; sourceTree = "<group>"; };
 		F10001000000000000010009 /* ReviewPromptManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPromptManagerTests.swift; sourceTree = "<group>"; };
+		F1000100000000000001000A /* SkyTextureCacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyTextureCacheTests.swift; sourceTree = "<group>"; };
 		F10001000000000000010001 /* CurrencyManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyManagerTests.swift; sourceTree = "<group>"; };
 		F10001000000000000010002 /* StarRatingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarRatingTests.swift; sourceTree = "<group>"; };
 		F10001000000000000010005 /* FreeFlightCoinAccumulatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreeFlightCoinAccumulatorTests.swift; sourceTree = "<group>"; };
@@ -345,6 +349,7 @@
 			isa = PBXGroup;
 			children = (
 				F10001000000000000000701 /* SkyUIEffects.swift */,
+				F10001000000000000000799 /* SkyTextureCache.swift */,
 				F10001000000000000000702 /* SkyChunkyButton.swift */,
 				F10001000000000000000703 /* SkyTabBar.swift */,
 				F10001000000000000000704 /* CurrencyHUD.swift */,
@@ -366,6 +371,7 @@
 				F10001000000000000010007 /* PlaneAbilityTests.swift */,
 				F10001000000000000010008 /* BigRingStreakTests.swift */,
 				F10001000000000000010009 /* ReviewPromptManagerTests.swift */,
+				F1000100000000000001000A /* SkyTextureCacheTests.swift */,
 				F10001000000000000010004 /* Info.plist */,
 			);
 			path = SkyAceTests;
@@ -540,6 +546,7 @@
 				B10001000000000000000509 /* FreeFlightMountainScene.swift in Sources */,
 				B1000100000000000000050A /* LandingPracticeScene.swift in Sources */,
 				B10001000000000000000701 /* SkyUIEffects.swift in Sources */,
+				B10001000000000000000799 /* SkyTextureCache.swift in Sources */,
 				B10001000000000000000702 /* SkyChunkyButton.swift in Sources */,
 				B10001000000000000000703 /* SkyTabBar.swift in Sources */,
 				B10001000000000000000704 /* CurrencyHUD.swift in Sources */,
@@ -559,6 +566,7 @@
 				B10001000000000000010007 /* PlaneAbilityTests.swift in Sources */,
 				B10001000000000000010008 /* BigRingStreakTests.swift in Sources */,
 				B10001000000000000010009 /* ReviewPromptManagerTests.swift in Sources */,
+				B1000100000000000001000A /* SkyTextureCacheTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

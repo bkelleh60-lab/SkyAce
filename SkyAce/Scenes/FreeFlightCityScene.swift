@@ -352,6 +352,13 @@ final class FreeFlightCityScene: SKScene, SKPhysicsContactDelegate {
     /// helper uses the opposite endpoints, which is why its `top:`/`bottom:`
     /// labels are visually inverted relative to the displayed sprite.
     private static func skyGradientTexture(size: CGSize) -> SKTexture {
+        // SKY-86: cached by size; the colors are fixed.
+        SkyTextureCache.background(key: "citySky", size: size) {
+            renderSkyGradientTexture(size: size)
+        }
+    }
+
+    private static func renderSkyGradientTexture(size: CGSize) -> SKTexture {
         let renderer = UIGraphicsImageRenderer(size: size)
         let image = renderer.image { ctx in
             let cg = ctx.cgContext

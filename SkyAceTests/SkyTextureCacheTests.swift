@@ -78,6 +78,25 @@ final class SkyTextureCacheTests: XCTestCase {
         XCTAssertEqual(builds, limit + 2)
     }
 
+    func testACacheHitProtectsTheEntryFromTheNextEviction() {
+        var builds = 0
+        let make: () -> SKTexture = { builds += 1; return self.makeTexture() }
+        let portrait = CGSize(width: 8, height: 16)
+        let landscape = CGSize(width: 16, height: 8)
+        _ = SkyTextureCache.background(key: "city", size: portrait, make: make)
+        _ = SkyTextureCache.background(key: "menu", size: portrait, make: make)
+        _ = SkyTextureCache.background(key: "city", size: portrait, make: make)
+        _ = SkyTextureCache.background(key: "city", size: landscape, make: make)
+        XCTAssertEqual(builds, 3)
+
+        // The menu background was the least recently used, so it was dropped
+        // and the city portrait one is still cached.
+        _ = SkyTextureCache.background(key: "city", size: portrait, make: make)
+        XCTAssertEqual(builds, 3)
+        _ = SkyTextureCache.background(key: "menu", size: portrait, make: make)
+        XCTAssertEqual(builds, 4)
+    }
+
     func testColorKeySeparatesDifferentColors() {
         XCTAssertEqual(SkyTextureCache.colorKey(.red), SkyTextureCache.colorKey(.red))
         XCTAssertNotEqual(SkyTextureCache.colorKey(.red), SkyTextureCache.colorKey(.blue))

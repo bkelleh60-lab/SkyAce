@@ -34,7 +34,7 @@ enum SkyTextureCache {
     /// at screen scale (roughly 14 MB on a large iPhone, 22 MB on a 12.9-inch
     /// iPad), and the cache keeps them alive after their scene is gone. Two is
     /// enough for one background in both orientations, or for re-presenting the
-    /// same scene. The oldest entry is dropped first.
+    /// same scene. The least recently used entry is dropped first.
     static let maxBackgroundEntries = 2
 
     private static var backgrounds: [String: SKTexture] = [:]
@@ -45,7 +45,13 @@ enum SkyTextureCache {
     /// other than its size (which gradient, which colors).
     static func background(key: String, size: CGSize, make: () -> SKTexture) -> SKTexture {
         let fullKey = key + "|" + sizeKey(size)
-        if let cached = backgrounds[fullKey] { return cached }
+        if let cached = backgrounds[fullKey] {
+            // A hit counts as a use, so the entry moves to the back of the
+            // eviction order and the least recently used one is dropped first.
+            backgroundOrder.removeAll { $0 == fullKey }
+            backgroundOrder.append(fullKey)
+            return cached
+        }
         let texture = make()
         backgrounds[fullKey] = texture
         backgroundOrder.append(fullKey)

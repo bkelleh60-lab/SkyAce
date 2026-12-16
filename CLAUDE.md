@@ -13,7 +13,7 @@ Apple Kids Category guidelines at all times.
 - **Language:** Swift
 - **Framework:** SpriteKit
 - **Platform:** iOS
-- **Payments:** none (no StoreKit / no IAP in the shipping product)
+- **Payments:** none (no IAP in the shipping product). StoreKit is imported in one place only, `Managers/ReviewPromptManager.swift`, for Apple's system rating prompt.
 - **Version control:** Git / GitHub
 
 ---
@@ -62,8 +62,8 @@ These are non-negotiable and must be respected in every change:
 - Design tokens live in `SkyAce/Colors.swift` (`SkyColors`, `SkyFonts`) and
   `SkyAce/UI/SkyUIEffects.swift` (`SkySprites`, `SkyUIEffects`).
 - Cross-cutting state lives in `SkyAce/Managers/`. The managers that exist today
-  are `ProgressManager`, `CurrencyManager`, and `AudioManager`. Plain data types
-  live in `SkyAce/Models/`.
+  are `ProgressManager`, `CurrencyManager`, `AudioManager`, and
+  `ReviewPromptManager`. Plain data types live in `SkyAce/Models/`.
 - Progress and level unlock state is managed via `ProgressManager`.
 - Free Flight availability is derived from unlock state — do not duplicate that logic.
 
@@ -72,6 +72,20 @@ These are non-negotiable and must be respected in every change:
 The shipping product has **no IAP**. There is currently no `IAPManager` or
 `import StoreKit` for purchases in the repo. Do not assume paid unlock code
 exists, and do not document the app as freemium.
+
+**Review prompt exception (SKY-127).** `Managers/ReviewPromptManager.swift` is
+the only file that may `import StoreKit`. It calls `AppStore.requestReview(in:)`
+and nothing else. Rules that MUST hold:
+
+- Apple's system prompt only. No custom rating screen, no star pre-screen, no
+  link out to the App Store, and no reward of any kind for rating.
+- Request only after a good moment (a 3-star mission clear or a smooth Runway
+  Challenge landing). Never on launch, mid-flight, or after a fail or crash.
+- Local gates: at least 3 sessions, at least 2 good moments, and at most one
+  request per app version. Counters stay in UserDefaults and are never sent
+  anywhere.
+- No parental gate in front of it (Brian's decision, 2026-12-15). Apple's
+  guidance is not to call it from a button tap.
 
 Parental-gate behavior for external links must follow Kids Category rules when
 present. If Brian later asks to add IAP, it MUST follow these rules:

@@ -94,6 +94,10 @@ final class LandingPracticeScene: SKScene, SKPhysicsContactDelegate {
     /// Seconds the crash result is held on screen before the approach
     /// auto-resets (crash stops in place; smooth/rough taxi out — see below).
     static let crashResetDelay: TimeInterval = 1.5
+    /// SKY-127: seconds after a smooth touchdown before the system rating
+    /// prompt may be requested.
+    static let reviewRequestDelay: TimeInterval = 1.0
+    static let reviewRequestActionKey = "reviewPromptRequest"
 
     /// Duration (each direction) of the SKY-100 fade-to-black reset: the screen
     /// fades to black over this, the scene resets silently while fully black,
@@ -1161,6 +1165,18 @@ final class LandingPracticeScene: SKScene, SKPhysicsContactDelegate {
         // badge shown on the badge collection screen.
         ProgressManager.shared.hasEarnedPerfectLanding = true
         showCelebrationBadge()
+
+        // SKY-127: a smooth landing is a good moment for Apple's rating prompt.
+        // The request waits a beat so it lands after the badge pops in. The
+        // manager applies the local gates; the system decides whether it shows.
+        ReviewPromptManager.shared.recordGoodMoment()
+        run(SKAction.sequence([
+            SKAction.wait(forDuration: Self.reviewRequestDelay),
+            SKAction.run { [weak self] in
+                ReviewPromptManager.shared.requestReviewIfEligible(
+                    in: self?.view?.window?.windowScene)
+            }
+        ]), withKey: Self.reviewRequestActionKey)
 
         // SKY-95: grant 50 coins per smooth landing, capped at 500/day. The
         // daily-cap bookkeeping lives in CurrencyManager, but the coins land in

@@ -10,6 +10,11 @@ final class ResultsScene: SKScene {
     private let didWin: Bool
     private let starsEarned: Int
 
+    /// SKY-127: seconds after the results appear before the system rating
+    /// prompt may be requested, so it lands after the star animation.
+    private static let reviewRequestDelay: TimeInterval = 2.0
+    private static let reviewRequestActionKey = "reviewPromptRequest"
+
     // MARK: - Init
     init(size: CGSize, challenge: Challenge, coinsCollected: Int, coinsAvailable: Int, didWin: Bool) {
         self.challenge = challenge
@@ -36,6 +41,25 @@ final class ResultsScene: SKScene {
     override func didMove(to view: SKView) {
         backgroundColor = didWin ? SkyColors.skPrimary : SkyColors.skOnSurface
         layoutScene()
+
+        // SKY-127: a 3-star clear is a good moment for Apple's rating prompt.
+        // Never counted on a fail or a lower-star win.
+        if didWin, starsEarned == 3 {
+            ReviewPromptManager.shared.recordGoodMoment()
+            scheduleReviewRequest()
+        }
+    }
+
+    /// Asks for the system rating prompt after a short delay. The manager
+    /// applies the local gates, and the system decides whether anything shows.
+    private func scheduleReviewRequest() {
+        guard didWin, starsEarned == 3 else { return }
+        let request = SKAction.run { [weak self] in
+            ReviewPromptManager.shared.requestReviewIfEligible(
+                in: self?.view?.window?.windowScene)
+        }
+        run(SKAction.sequence([SKAction.wait(forDuration: Self.reviewRequestDelay), request]),
+            withKey: Self.reviewRequestActionKey)
     }
 
     // SKY-55: see MenuScene.didChangeSize. Re-runs the win/fail layout against
@@ -48,6 +72,8 @@ final class ResultsScene: SKScene {
         removeAllChildren()
         removeAllActions()
         layoutScene()
+        // removeAllActions() cancelled any pending review request; re-arm it.
+        scheduleReviewRequest()
     }
 
     private func layoutScene() {

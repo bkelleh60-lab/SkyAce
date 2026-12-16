@@ -107,6 +107,11 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     // End-of-run flag so we can ignore contacts after a result.
     private var runHasFinished = false
 
+    /// SKY-134: coins picked up this run that are not yet in the saved
+    /// balance. Pickups only add to this counter; `bankCoins()` writes it to
+    /// `ProgressManager` once at each point where the run can end or be left.
+    private var unbankedCoins = 0
+
     /// SKY-75: seconds of `timeRemaining` at which the time-trial timer
     /// warning loop kicks in. 10s leaves a clear "last seconds" band on the
     /// 45s timeTrialDuration without feeling premature.
@@ -185,6 +190,8 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     // scene's music until the player's next gameplay run replaced it.
     override func willMove(from view: SKView) {
         super.willMove(from: view)
+        // SKY-134: last-chance save for any exit path (results, map, restart).
+        bankCoins()
         AudioManager.shared.stopEngineLoop()
         AudioManager.shared.stopLoopingSFX()
         NotificationCenter.default.removeObserver(
@@ -946,12 +953,12 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     /// Handles a plane / big-ring fly-through: plays the ring's burst, advances
-    /// the streak, credits the escalating coin bonus to both the run tally and
-    /// the persistent balance, and fires the feedback (sound, haptic, HUD).
+    /// the streak, credits the escalating coin bonus to the run tally (saved to
+    /// the persistent balance by `bankCoins()`), and fires the feedback (sound, haptic, HUD).
     private func collectBigRing(_ ring: BigRingNode) {
         ring.collect()
         let bonus = state.collectBigRing(baseBonus: GameScene.bigRingBaseBonus)
-        ProgressManager.shared.addCoins(bonus)
+        unbankedCoins += bonus
         ring.run(AudioManager.shared.sfxAction(SkySFX.ringPass))
         SkyHaptics.collect()
         flashCoinPill()
@@ -1226,7 +1233,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
             if let coin = otherBody.node as? CoinNode {
                 coin.collect()
                 state.collectCoin()
-                ProgressManager.shared.addCoins(1)
+                unbankedCoins += 1
                 coin.run(AudioManager.shared.sfxAction(SkySFX.coinCollect))
                 SkyHaptics.collect()
                 flashCoinPill()
@@ -1301,6 +1308,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     private func triggerFailSequence() {
         guard !runHasFinished else { return }
         runHasFinished = true
+        bankCoins()
         endActiveAbilityEffects()
         SkyHaptics.fail()
 
@@ -1330,6 +1338,7 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     private func finishRun() {
         guard !runHasFinished else { return }
         runHasFinished = true
+        bankCoins()
 
         if state.didWin {
             triggerWinSequence()
@@ -1382,6 +1391,9 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func routeToResults() {
+        // SKY-134: the next scene reads the saved balance as it is built, which
+        // happens before this scene's `willMove(from:)`. Save first.
+        bankCoins()
         // Capture the run outcome up front. When the L10 celebration is shown
         // first (below), presenting it replaces this GameScene as the SKView's
         // current scene, so `self` is torn down before the celebration's
@@ -1651,13 +1663,31 @@ final class GameScene: SKScene, SKPhysicsContactDelegate {
         // holds its exact position and resumes with no velocity spike.
         physicsWorld.speed = 0
         worldNode.isPaused = true
+        // SKY-134: Restart and Quit to Map both start from the pause overlay,
+        // and the scene they build reads the saved balance before this scene's
+        // `willMove(from:)` runs. Save here so they see this run's coins.
+        bankCoins()
         showPauseOverlay()
+    }
+
+    /// SKY-134: adds this run's unsaved coins to the persistent balance and
+    /// clears the counter. Safe to call repeatedly; it writes only when there
+    /// is something to save. Coins are kept on every exit path, including a
+    /// crash, a restart, and quitting to the map.
+    private func bankCoins() {
+        guard unbankedCoins > 0 else { return }
+        ProgressManager.shared.addCoins(unbankedCoins)
+        unbankedCoins = 0
     }
 
     /// Auto-pause for the app leaving the foreground (SKY-129). Same as the
     /// player tapping pause, minus the tap sound; a no-op if the run is already
     /// paused or over.
     @objc private func pauseForAppInactive() {
+        // SKY-134: save before the guard. The app can be closed from the app
+        // switcher without another callback, including after the run has ended
+        // or while it is already paused.
+        bankCoins()
         guard !runHasFinished, !state.isPaused else { return }
         isTouchingScreen = false
         pauseGame()

@@ -322,7 +322,7 @@ final class PlaneNode: SKNode {
     private func playQuickClimbStreak() {
         // PLACEHOLDER: Stitch design required before App Store submission
         let emitter = SKEmitterNode()
-        emitter.particleTexture = SKTexture(image: PlaneNode.boostTrailParticleImage())
+        emitter.particleTexture = SkyTextureCache.particleDot(size: PlaneNode.boostTrailParticleSize)
         emitter.position = CGPoint(x: -48, y: 0)
         emitter.particlePositionRange = CGVector(dx: 6, dy: 18)
         emitter.particleBirthRate = 320
@@ -617,7 +617,7 @@ final class PlaneNode: SKNode {
 
     private func makeBoostTrail() -> SKEmitterNode {
         let emitter = SKEmitterNode()
-        emitter.particleTexture = SKTexture(image: PlaneNode.boostTrailParticleImage())
+        emitter.particleTexture = SkyTextureCache.particleDot(size: PlaneNode.boostTrailParticleSize)
         emitter.particleBirthRate = 0
         emitter.particleLifetime = 0.45
         emitter.particleLifetimeRange = 0.15
@@ -642,14 +642,9 @@ final class PlaneNode: SKNode {
         return emitter
     }
 
-    private static func boostTrailParticleImage() -> UIImage {
-        let size = CGSize(width: 12, height: 6)
-        let renderer = UIGraphicsImageRenderer(size: size)
-        return renderer.image { ctx in
-            ctx.cgContext.setFillColor(UIColor.white.cgColor)
-            ctx.cgContext.fillEllipse(in: CGRect(origin: .zero, size: size))
-        }
-    }
+    /// Size of the white ellipse used as the boost-trail particle. The texture
+    /// itself comes from `SkyTextureCache` (SKY-86).
+    private static let boostTrailParticleSize = CGSize(width: 12, height: 6)
 
     /// Crash spin + fade for fail state.
     func playCrash(completion: @escaping () -> Void) {

@@ -120,7 +120,7 @@ final class Level10CelebrationScene: SKScene {
     private func buildConfetti() {
         for color in [SkyColors.skTertiaryContainer, SkyColors.skPrimaryContainer] {
             let emitter = SKEmitterNode()
-            emitter.particleTexture = SKTexture(image: Self.confettiImage)
+            emitter.particleTexture = SkyTextureCache.particleDot(size: Self.confettiSize)
             emitter.particleBirthRate = 75
             emitter.numParticlesToEmit = 0
             emitter.particleLifetime = 3.5
@@ -148,13 +148,7 @@ final class Level10CelebrationScene: SKScene {
 
     /// A small white filled dot used as the confetti particle sprite; tinted per
     /// emitter via `particleColor`.
-    private static let confettiImage: UIImage = {
-        let side = CGSize(width: 10, height: 10)
-        return UIGraphicsImageRenderer(size: side).image { ctx in
-            ctx.cgContext.setFillColor(UIColor.white.cgColor)
-            ctx.cgContext.fillEllipse(in: CGRect(origin: .zero, size: side))
-        }
-    }()
+    private static let confettiSize = CGSize(width: 10, height: 10)
 
     // MARK: - Reveal elements (built hidden; animated in by runReveal)
 
@@ -319,7 +313,7 @@ final class Level10CelebrationScene: SKScene {
         ]))
 
         let sparkle = SKEmitterNode()
-        sparkle.particleTexture = SKTexture(image: Self.confettiImage)
+        sparkle.particleTexture = SkyTextureCache.particleDot(size: Self.confettiSize)
         sparkle.numParticlesToEmit = 28
         sparkle.particleBirthRate = 600
         sparkle.particleLifetime = 0.7

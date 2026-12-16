@@ -400,6 +400,13 @@ final class LandingPracticeScene: SKScene, SKPhysicsContactDelegate {
     /// the sprite top — see FreeFlightCityScene.skyGradientTexture for why
     /// the shared helper's labels can't be trusted here).
     private static func goldenHourTexture(size: CGSize) -> SKTexture {
+        // SKY-86: cached by size; the colors are fixed.
+        SkyTextureCache.background(key: "goldenHour", size: size) {
+            renderGoldenHourTexture(size: size)
+        }
+    }
+
+    private static func renderGoldenHourTexture(size: CGSize) -> SKTexture {
         let renderer = UIGraphicsImageRenderer(size: size)
         let image = renderer.image { ctx in
             let cg = ctx.cgContext
